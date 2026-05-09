@@ -1,12 +1,15 @@
+# render.yaml - Render 自动部署配置
+
 services:
   - type: web
     name: tuoding-tool
     runtime: python
+    region: singapore  # 或选择其他区域
+    plan: free  # 免费计划
     buildCommand: pip install -r requirements.txt
-    startCommand: python app.py
-    healthCheckPath: /
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
     envVars:
-      - key: FLASK_ENV
-        value: production
-      - key: SECRET_KEY
-        generateValue: true
+      - key: PORT
+        value: 10000
+      - key: PYTHON_VERSION
+        value: 3.9.12
