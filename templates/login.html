@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小图钉 · 托管班助手（公网版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; }
+  .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .login-box { background: white; border-radius: 16px; padding: 40px 32px; width: 100%; max-width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+  .login-box h1 { text-align: center; font-size: 24px; margin-bottom: 8px; color: #667eea; }
+  .login-box .sub { text-align: center; color: #999; font-size: 14px; margin-bottom: 32px; }
+  .login-box .form-group { margin-bottom: 20px; }
+  .login-box label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; font-weight: 500; }
+  .login-box input { width: 100%; padding: 12px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+  .login-box input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+  .login-box button { width: 100%; padding: 12px; background: linear-gradient(135deg,#667eea,#764ba2); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 8px; font-weight: 600; }
+  .login-box button:hover { opacity: 0.9; }
+  .login-box .error { color: #ff4d4f; font-size: 13px; margin-top: 12px; text-align: center; }
+  .login-box .hint { color: #bbb; font-size: 12px; margin-top: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-box">
+    <h1>📌 小图钉</h1>
+    <div class="sub">托管班助手 · 公网版</div>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <button onclick="doLogin()">登 录</button>
+    <div class="error" id="loginError"></div>
+    <div class="hint">管理员默认账号：admin / admin123</div>
+  </div>
+</div>
+<script>
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const err = document.getElementById('loginError');
+    err.textContent = '';
+    if (!username || !password) { err.textContent = '请输入用户名和密码'; return; }
+    const res = await fetch('/api/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if (data.error) { err.textContent = data.error; return; }
+    location.reload();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

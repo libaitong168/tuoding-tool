@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小图钉 · 托管班助手</title>
+<style>
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif; background: #f5f7fa; color: #333; }
+  .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top:0; z-index:100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .header .user-bar { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .header .logout-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .header .logout-btn:hover { background: rgba(255,255,255,0.3); }
+
+  .tabs { display: flex; background: white; border-bottom: 2px solid #e8e8e8; position: sticky; top: 52px; z-index: 99; overflow-x: auto; }
+  .tab { flex: 1; text-align: center; padding: 14px 8px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab.active { color: #667eea; border-bottom-color: #667eea; font-weight: 600; }
+  .tab:hover { background: #f5f7fa; }
+  .tab-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+
+  .content { padding: 20px; max-width: 900px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+  .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-success { background: #52c41a; color: white; }
+  .btn-danger { background: #ff4d4f; color: white; }
+  .btn-outline { background: white; color: #667eea; border: 1px solid #667eea; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-block { display: block; width: 100%; justify-content: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; font-weight: 500; }
+  .form-input { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+  .form-input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+  textarea.form-input { min-height: 100px; resize: vertical; }
+
+  .student-item { display: flex; align-items: center; padding: 14px 16px; background: #f9f9f9; border-radius: 10px; margin-bottom: 10px; gap: 14px; flex-wrap: wrap; }
+  .student-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0; }
+  .student-info { flex: 1; min-width: 120px; }
+  .student-name { font-size: 15px; font-weight: 600; color: #333; }
+  .student-detail { font-size: 13px; color: #999; margin-top: 2px; }
+  .student-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .stat-num { font-size: 32px; font-weight: 700; color: #667eea; }
+  .stat-label { font-size: 13px; color: #999; margin-top: 4px; }
+
+  .attendance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .attendance-card { background: #f9f9f9; border-radius: 10px; padding: 14px; display: flex; align-items: center; gap: 12px; }
+  .attendance-status { display: flex; gap: 6px; margin-top: 8px; }
+  .status-btn { flex: 1; padding: 6px; border: 2px solid #e8e8e8; border-radius: 6px; background: white; cursor: pointer; font-size: 13px; text-align: center; transition: all 0.2s; }
+  .status-btn.sel-present { border-color: #52c41a; background: #f6ffed; color: #52c41a; font-weight: 600; }
+  .status-btn.sel-absent { border-color: #ff4d4f; background: #fff2f0; color: #ff4d4f; font-weight: 600; }
+  .status-btn.sel-late { border-color: #faad14; background: #fffbe6; color: #faad14; font-weight: 600; }
+
+  .result-box { background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 10px; padding: 16px; margin-top: 16px; position: relative; }
+  .result-label { font-size: 12px; color: #52c41a; font-weight: 600; margin-bottom: 8px; }
+  .result-text { font-size: 15px; line-height: 1.8; color: #333; white-space: pre-wrap; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: #bbb; }
+  .empty-icon { font-size: 64px; margin-bottom: 16px; }
+
+  .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  .modal-overlay { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 28px; width: 90%; max-width: 480px; max-height: 85vh; overflow-y: auto; }
+  .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+  .loading-mask { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(255,255,255,0.8); display: none; align-items: center; justify-content: center; z-index: 999; }
+  .loading-mask.show { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 4px solid #eee; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .tag-admin { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+  .tag-teacher { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+  .tag-parent { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+
+  @media (max-width: 600px) {
+    .content { padding: 12px; }
+    .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { padding: 14px 8px; }
+    .stat-num { font-size: 24px; }
+    .attendance-grid { grid-template-columns: 1fr; }
+    .student-item { flex-direction: row; }
+    .header h1 { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📌 小图钉 · 托管班助手</h1>
+  </div>
+  <div class="user-bar">
+    <span id="roleTag" class="tag"></span>
+    <span id="usernameDisplay"></span>
+    <button class="logout-btn" onclick="doLogout()">退出</button>
+  </div>
+</div>
+
+<div class="tabs" id="tabsBar">
+  <div class="tab active" onclick="switchTab('students', this)"><span class="tab-icon">👦</span>学生</div>
+  <div class="tab" onclick="switchTab('homework', this)"><span class="tab-icon">📝</span>作业</div>
+  <div class="tab" onclick="switchTab('attendance', this)"><span class="tab-icon">✅</span>考勤</div>
+  <div class="tab" onclick="switchTab('photos', this)"><span class="tab-icon">📸</span>活动</div>
+  <div class="tab" id="tabUsers" onclick="switchTab('users', this)" style="display:none"><span class="tab-icon">👤</span>账号</div>
+</div>
+
+<div class="content">
+  <div class="stats" id="statsBar">
+    <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">学生总数</div></div>
+    <div class="stat-card"><div class="stat-num" id="statPresent">0</div><div class="stat-label">今日到校</div></div>
+    <div class="stat-card"><div class="stat-num" id="statAbsent">0</div><div class="stat-label">今日缺席</div></div>
+  </div>
+
+  <!-- 学生管理 -->
+  <div class="page active" id="page-students">
+    <div class="card">
+      <div class="card-title">👦 学生列表</div>
+      <div style="margin-bottom:16px" id="studentBtns">
+        <button class="btn btn-primary" onclick="openStudentModal()">＋ 添加学生</button>
+      </div>
+      <div id="studentList"></div>
+    </div>
+  </div>
+
+  <!-- 作业反馈 -->
+  <div class="page" id="page-homework">
+    <div class="card">
+      <div class="card-title">📝 作业反馈</div>
+      <div class="form-group">
+        <label class="form-label">选择学生</label>
+        <select class="form-input" id="hwStudentSelect"><option value="">-- 请选择 --</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">老师备注（选填）</label>
+        <textarea class="form-input" id="hwNotes" placeholder="字迹工整、有3道错题、需要加强乘法口诀..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">上传作业照片（可选，可多选）</label>
+        <input type="file" class="form-input" id="hwPhotos" accept="image/*" multiple onchange="previewPhotos()">
+        <div id="photoPreview" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"></div>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="generateHw()">✨ 生成作业反馈</button>
+      <div id="hwResult" style="display:none"><div class="result-box">
+        <div class="result-label">📤 可复制发送给家长</div>
+        <div class="result-text" id="hwResultText"></div>
+        <div id="hwResultPhotos" style="margin-top:10px"></div>
+        <button class="btn btn-sm btn-success copy-btn" style="margin-top:10px" onclick="copyText('hwResultText')">📋 复制</button>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 历史记录</div>
+      <div id="hwHistory"></div>
+    </div>
+  </div>
+
+  <!-- 考勤 -->
+  <div class="page" id="page-attendance">
+    <div class="card">
+      <div class="card-title">✅ 今日考勤</div>
+      <div class="form-group" style="max-width:220px">
+        <label class="form-label">考勤日期</label>
+        <input type="date" class="form-input" id="attDate" onchange="loadAttendance()">
+      </div>
+      <div class="attendance-grid" id="attendanceGrid"></div>
+      <div style="margin-top:20px">
+        <button class="btn btn-primary" onclick="generateAttMessages()">✨ 生成通知文案</button>
+        <button class="btn btn-success" onclick="batchCopyAtt()" style="margin-left:8px">📋 批量复制</button>
+      </div>
+      <div id="attResult" style="display:none;margin-top:16px"><div class="result-box">
+        <div class="result-label">📤 考勤通知文案</div>
+        <div class="result-text" id="attResultText"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- 活动文案 -->
+  <div class="page" id="page-photos">
+    <div class="card">
+      <div class="card-title">📸 活动文案</div>
+      <div class="form-group">
+        <label class="form-label">活动主题</label>
+        <input type="text" class="form-input" id="photoTheme" placeholder="今天的手工课、科学实验...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">文案风格</label>
+        <select class="form-input" id="photoStyle" style="max-width:220px">
+          <option value="warm">温馨亲切</option>
+          <option value="professional">专业正式</option>
+          <option value="fun">活泼有趣</option>
+          <option value="brief">简洁明了</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="generatePhotoCaption()">✨ 生成活动文案</button>
+      <div id="photoResult" style="display:none;margin-top:16px"><div class="result-box">
+        <div class="result-label">📤 可复制发朋友圈或家长群</div>
+        <div class="result-text" id="photoResultText"></div>
+        <button class="btn btn-sm btn-success" style="margin-top:10px" onclick="copyText('photoResultText')">📋 复制</button>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 历史活动</div>
+      <div id="photoHistory"></div>
+    </div>
+  </div>
+
+  <!-- 账号管理（仅管理员） -->
+  <div class="page" id="page-users">
+    <div class="card">
+      <div class="card-title">👤 账号管理</div>
+      <button class="btn btn-primary" onclick="openUserModal()" style="margin-bottom:16px">＋ 添加账号</button>
+      <div id="userList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 学生编辑弹窗 -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">添加学生</div>
+    <div class="form-group"><label class="form-label">姓名 *</label><input class="form-input" id="sName" placeholder="学生姓名"></div>
+    <div class="form-group"><label class="form-label">家长微信名</label><input class="form-input" id="sWechat" placeholder="用于识别家长"></div>
+    <div class="form-group"><label class="form-label">年级/班级</label><input class="form-input" id="sGrade" placeholder="三年级2班"></div>
+    <div class="form-group"><label class="form-label">备注</label><textarea class="form-input" id="sNotes" placeholder="特殊情况、过敏史等"></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveStudent()">保存</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeStudentModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 账号编辑弹窗 -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-title" id="userModalTitle">添加账号</div>
+    <div class="form-group"><label class="form-label">用户名 *</label><input class="form-input" id="uUsername" placeholder="登录用户名"></div>
+    <div class="form-group"><label class="form-label">密码 *</label><input type="password" class="form-input" id="uPassword" placeholder="登录密码"></div>
+    <div class="form-group"><label class="form-label">角色</label>
+      <select class="form-input" id="uRole">
+        <option value="teacher">老师</option>
+        <option value="admin">管理员</option>
+        <option value="parent">家长</option>
+      </select>
+    </div>
+    <div class="form-group" id="uStudentGroup"><label class="form-label">关联学生（家长角色必选）</label>
+      <select class="form-input" id="uStudentId"><option value="">-- 请选择 --</option></select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveUser()">保存</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeUserModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="loading-mask" id="loadingMask"><div class="spinner"></div></div>
+
+<script>
+// ==================== 全局状态 ====================
+var gRole = null;
+var gStudents = [];
+var gEditingStudentId = null;
+var gEditingUserId = null;
+
+// ==================== 初始化 ====================
+async function init() {
+  const res = await api('/api/me');
+  if (!res.logged_in) { location.href = '/login'; return; }
+  gRole = res.role;
+  document.getElementById('usernameDisplay').textContent = res.username;
+  var tag = document.getElementById('roleTag');
+  tag.textContent = res.role === 'admin' ? '管理员' : res.role === 'teacher' ? '老师' : '家长';
+  tag.className = 'tag tag-' + res.role;
+
+  // 管理员显示账号管理 tab
+  if (res.role === 'admin') {
+    document.getElementById('tabUsers').style.display = '';
+  }
+  // 家长隐藏学生管理 tab 中的添加按钮
+  if (res.role === 'parent') {
+    document.getElementById('studentBtns').style.display = 'none';
+  }
+
+  document.getElementById('attDate').value = todayStr();
+  await loadStudents();
+  await loadStats();
+  await loadHwHistory();
+  await loadPhotoHistory();
+  await loadAttendance();
+  if (res.role === 'admin') await loadUsers();
+}
+
+// ==================== API 封装 ====================
+async function api(url, options) {
+  try {
+    const res = await fetch(url, options);
+    if (res.status === 401) { location.href = '/login'; return null; }
+    return await res.json();
+  } catch(e) { showToast('网络错误，请重试'); return null; }
+}
+
+async function apiGet(url) {
+  return await api(url);
+}
+async function apiPost(url, data) {
+  return await api(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+}
+async function apiPut(url, data) {
+  return await api(url, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+}
+async function apiDelete(url) {
+  return await api(url, { method:'DELETE' });
+}
+
+// ==================== 工具函数 ====================
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function escHtml(s) { if (!s) return ''; var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function showToast(msg) {
+  var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); },2000);
+}
+function copyText(id) {
+  var text = document.getElementById(id).textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  else { var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+  showToast('已复制！');
+}
+function showLoading(b) {
+  document.getElementById('loadingMask').classList.toggle('show', b);
+}
+
+// ==================== 标签页 ====================
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  var page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  if (name === 'users' && gRole === 'admin') loadUsers();
+}
+
+// ==================== 统计 ====================
+async function loadStats() {
+  var data = await apiGet('/api/stats?date=' + document.getElementById('attDate').value);
+  if (!data) return;
+  document.getElementById('statTotal').textContent = data.total;
+  document.getElementById('statPresent').textContent = data.present;
+  document.getElementById('statAbsent').textContent = data.absent;
+}
+
+// ==================== 学生管理 ====================
+async function loadStudents() {
+  var data = await apiGet('/api/students');
+  if (!data) return;
+  gStudents = data;
+  renderStudents();
+  refreshHwSelect();
+  var sel = document.getElementById('uStudentId');
+  var html = '<option value="">-- 请选择 --</option>';
+  data.forEach(function(s){ html += '<option value="'+s.id+'">'+escHtml(s.name)+'</option>'; });
+  sel.innerHTML = html;
+}
+function renderStudents() {
+  var list = document.getElementById('studentList');
+  if (gStudents.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">👦</div><div>暂无学生</div></div>';
+    return;
+  }
+  var html = '';
+  gStudents.forEach(function(s){
+    var detail = [s.grade, s.parent_wechat].filter(Boolean).join(' · ');
+    html += '<div class="student-item">' +
+      '<div class="student-avatar">' + escHtml(s.name.slice(0,1)) + '</div>' +
+      '<div class="student-info"><div class="student-name">' + escHtml(s.name) + '</div>' +
+      (detail ? '<div class="student-detail">' + escHtml(detail) + '</div>' : '') + '</div>' +
+      (gRole !== 'parent' ? '<div class="student-actions">' +
+        '<button class="btn btn-sm btn-outline" onclick="editStudent('+s.id+')">编辑</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteStudent('+s.id+')">删除</button>' +
+      '</div>' : '') + '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function openStudentModal() {
+  gEditingStudentId = null;
+  document.getElementById('modalTitle').textContent = '添加学生';
+  document.getElementById('sName').value = '';
+  document.getElementById('sWechat').value = '';
+  document.getElementById('sGrade').value = '';
+  document.getElementById('sNotes').value = '';
+  document.getElementById('studentModal').classList.add('show');
+}
+function closeStudentModal() { document.getElementById('studentModal').classList.remove('show'); }
+async function saveStudent() {
+  var name = document.getElementById('sName').value.trim();
+  if (!name) { showToast('请输入姓名'); return; }
+  var data = { name: name, grade: document.getElementById('sGrade').value.trim(),
+    wechat: document.getElementById('sWechat').value.trim(),
+    notes: document.getElementById('sNotes').value.trim() };
+  if (gEditingStudentId) {
+    await apiPut('/api/students/' + gEditingStudentId, data);
+  } else {
+    await apiPost('/api/students', data);
+  }
+  closeStudentModal();
+  await loadStudents();
+  await loadStats();
+  showToast(gEditingStudentId ? '已更新' : '已添加');
+}
+async function editStudent(id) {
+  var s = gStudents.find(function(x){ return x.id===id; });
+  if (!s) return;
+  gEditingStudentId = id;
+  document.getElementById('modalTitle').textContent = '编辑学生';
+  document.getElementById('sName').value = s.name;
+  document.getElementById('sWechat').value = s.parent_wechat || '';
+  document.getElementById('sGrade').value = s.grade || '';
+  document.getElementById('sNotes').value = s.notes || '';
+  document.getElementById('studentModal').classList.add('show');
+}
+async function deleteStudent(id) {
+  if (!confirm('确定删除该学生？')) return;
+  await apiDelete('/api/students/' + id);
+  await loadStudents();
+  await loadStats();
+  showToast('已删除');
+}
+
+// ==================== 作业反馈 ====================
+function previewPhotos() {
+  var files = document.getElementById('hwPhotos').files;
+  var preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  if (files.length === 0) { preview.style.display = 'none'; return; }
+  preview.style.display = 'flex';
+  for (var i = 0; i < files.length; i++) {
+    (function(file) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var img = document.createElement('img');
+        img.src = e.target.result;
+        img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid #667eea';
+        preview.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    })(files[i]);
+  }
+}
+
+function refreshHwSelect() {
+  var sel = document.getElementById('hwStudentSelect');
+  var html = '<option value="">-- 请选择 --</option>';
+  gStudents.forEach(function(s){
+    html += '<option value="'+s.id+'">' + escHtml(s.name) + (s.grade?' ('+escHtml(s.grade)+')':'') + '</option>';
+  });
+  sel.innerHTML = html;
+}
+async function generateHw() {
+  var sid = parseInt(document.getElementById('hwStudentSelect').value);
+  if (!sid) { showToast('请选择学生'); return; }
+  var student = gStudents.find(function(x){ return x.id===sid; });
+  if (!student) return;
+  var notes = document.getElementById('hwNotes').value.trim();
+  
+  // 使用 FormData 上传文件和表单数据
+  var formData = new FormData();
+  formData.append('student_id', sid);
+  formData.append('date', todayStr());
+  formData.append('notes', notes);
+  
+  // 添加照片
+  var files = document.getElementById('hwPhotos').files;
+  for (var i = 0; i < files.length; i++) {
+    formData.append('photos', files[i]);
+  }
+  
+  showLoading(true);
+  try {
+    // 先上传照片和保存记录
+    var uploadRes = await fetch('/api/homework', {
+      method: 'POST',
+      body: formData
+    });
+    var result = await uploadRes.json();
+    
+    if (!result.ok) { showToast('上传失败'); showLoading(false); return; }
+    
+    // 生成反馈文案
+    var feedback = '【' + student.name + '家长，今日作业反馈】\n\n今天' + student.name + '的作业已认真完成～\n' +
+      (notes ? '\n老师备注：' + notes + '\n' : '\n整体书写工整，态度认真！\n') +
+      '继续加油💪\n\n——小图钉托管班';
+    
+    document.getElementById('hwResultText').textContent = feedback;
+    
+    // 显示照片预览
+    var photosDiv = document.getElementById('hwResultPhotos');
+    photosDiv.innerHTML = '';
+    if (files.length > 0) {
+      var photoTitle = document.createElement('div');
+      photoTitle.style.cssText = 'font-size:13px;color:#666;margin-bottom:8px';
+      photoTitle.textContent = '📸 作业照片（' + files.length + '张）';
+      photosDiv.appendChild(photoTitle);
+      for (var j = 0; j < files.length; j++) {
+        (function(index) {
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            var img = document.createElement('img');
+            img.src = e.target.result;
+            img.style.cssText = 'width:100px;height:100px;object-fit:cover;border-radius:8px;margin:4px';
+            photosDiv.appendChild(img);
+          };
+          reader.readAsDataURL(files[index]);
+        })(j);
+      }
+    }
+    
+    document.getElementById('hwResult').style.display = 'block';
+    await loadHwHistory();
+    showToast('已生成并保存');
+    
+    // 清空输入
+    document.getElementById('hwNotes').value = '';
+    document.getElementById('hwPhotos').value = '';
+    document.getElementById('photoPreview').innerHTML = '';
+    document.getElementById('photoPreview').style.display = 'none';
+  } catch(e) {
+    showToast('操作失败，请重试');
+  }
+  showLoading(false);
+}
+async function loadHwHistory() {
+  var data = await apiGet('/api/homework');
+  if (!data) return;
+  var el = document.getElementById('hwHistory');
+  if (data.length === 0) { el.innerHTML = '<div class="empty-state" style="padding:30px"><div class="empty-icon">📝</div><div>暂无记录</div></div>'; return; }
+  var html = '';
+  data.forEach(function(h){
+    var photoUrls = [];
+    try { photoUrls = h.photo_urls ? JSON.parse(h.photo_urls) : []; } catch(e) { photoUrls = []; }
+    
+    var photosHtml = '';
+    if (photoUrls.length > 0) {
+      photosHtml = '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">';
+      photoUrls.forEach(function(url) {
+        photosHtml += '<img src="' + url + '" style="width:60px;height:60px;object-fit:cover;border-radius:6px;cursor:pointer" onclick="window.open(this.src)">';
+      });
+      photosHtml += '</div>';
+    }
+    
+    html += '<div class="student-item" style="flex-direction:column;align-items:stretch">' +
+      '<div style="display:flex;justify-content:space-between"><span style="font-weight:600;color:#667eea">' + escHtml(h.student_name||'') + '</span>' +
+      '<span style="font-size:12px;color:#bbb">' + escHtml(h.date||'') + '</span></div>' +
+      (h.notes ? '<div style="margin-top:4px;font-size:13px;color:#999">备注：' + escHtml(h.notes) + '</div>' : '') +
+      '<div style="margin-top:8px;font-size:14px;color:#333;white-space:pre-wrap;background:#f9f9f9;padding:10px;border-radius:8px">' + escHtml(h.feedback_text||'') + '</div>' +
+      photosHtml +
+      '</div>';
+  });
+  el.innerHTML = html;
+}
+
+// ==================== 考勤 ====================
+async function loadAttendance() {
+  var date = document.getElementById('attDate').value;
+  var data = await apiGet('/api/attendance?date=' + date);
+  if (!data) return;
+  // 构建 {student_id: status} 映射
+  var attMap = {};
+  data.forEach(function(r){ attMap[r.student_id] = r.status; });
+  var grid = document.getElementById('attendanceGrid');
+  if (gStudents.length === 0) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">✅</div><div>请先添加学生</div></div>';
+    return;
+  }
+  var html = '';
+  gStudents.forEach(function(s){
+    var st = attMap[s.id] || '';
+    html += '<div class="attendance-card">' +
+      '<div class="student-avatar" style="width:36px;height:36px;font-size:14px">' + escHtml(s.name.slice(0,1)) + '</div>' +
+      '<div style="flex:1"><div style="font-weight:600;font-size:14px">' + escHtml(s.name) + '</div>' +
+      '<div class="attendance-status">' +
+        '<div class="status-btn' + (st==='present'?' sel-present':'') + '" onclick="setAtt('+s.id+',\'present\')">✅ 到校</div>' +
+        '<div class="status-btn' + (st==='absent'?' sel-absent':'') + '" onclick="setAtt('+s.id+',\'absent\')">❌ 缺席</div>' +
+        '<div class="status-btn' + (st==='late'?' sel-late':'') + '" onclick="setAtt('+s.id+',\'late\')">⏰ 迟到</div>' +
+      '</div></div></div>';
+  });
+  grid.innerHTML = html;
+  await loadStats();
+}
+async function setAtt(sid, status) {
+  await apiPost('/api/attendance', { student_id: sid, date: document.getElementById('attDate').value, status: status });
+  await loadAttendance();
+}
+async function generateAttMessages() {
+  var date = document.getElementById('attDate').value;
+  var data = await apiGet('/api/attendance?date=' + date);
+  if (!data) return;
+  var attMap = {};
+  data.forEach(function(r){ attMap[r.student_id] = r.status; });
+  var text = '📅 ' + date + ' 考勤通知\n' + '='.repeat(20) + '\n\n';
+  gStudents.forEach(function(s){
+    var st = attMap[s.id];
+    if (st==='present') text += '✅ ' + s.name + '：已到校\n📤 发给家长：【' + s.name + '家长，今天已到校，请放心！】\n\n';
+    else if (st==='absent') text += '❌ ' + s.name + '：缺席\n📤 发给家长：【' + s.name + '家长，今天没来托管班，请问是否请假？请回复确认，谢谢！】\n\n';
+    else if (st==='late') text += '⏰ ' + s.name + '：迟到\n📤 发给家长：【' + s.name + '家长，今天迟到了，已安全到校～】\n\n';
+  });
+  document.getElementById('attResultText').textContent = text;
+  document.getElementById('attResult').style.display = 'block';
+  showToast('考勤通知已生成');
+}
+function batchCopyAtt() {
+  var text = document.getElementById('attResultText').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  showToast('已全部复制！');
+}
+
+// ==================== 活动文案 ====================
+async function generatePhotoCaption() {
+  var theme = document.getElementById('photoTheme').value.trim();
+  var style = document.getElementById('photoStyle').value;
+  var studentNames = gStudents.map(function(s){ return s.name; }).join('、');
+  var templates = {
+    warm: '📸 【' + (theme||'今日活动') + '】\n\n今天在小图钉托管班，孩子们度过了充实的一天～\n\n看着孩子们一张张笑脸，所有的辛苦都值得了💕\n\n欢迎家长们来接孩子时，一起看看今天的精彩瞬间！\n\n——小图钉托管班 ✨',
+    professional: '【小图钉托管班 · 活动简报】\n\n📅 活动：' + (theme||'日常活动') + '\n👦 参与：' + (studentNames||'全体同学') + '\n\n活动情况：孩子们积极参与，学习氛围良好，表现优秀。\n感谢家长们的信任与支持！',
+    fun: '🎉 今天在小图钉发生了什么？！\n\n' + (theme||'今天') + '超级好玩！\n孩子们的笑声差点把屋顶掀翻 😂\n\n在小图钉，学习可以是快乐的！',
+    brief: '【' + (theme||'今日活动') + '】\n\n' + (studentNames||'孩子们') + '今日活动已记录📸\n接孩子时可来了解今天的情况。\n谢谢配合！'
+  };
+  var result = templates[style] || templates.warm;
+  document.getElementById('photoResultText').textContent = result;
+  document.getElementById('photoResult').style.display = 'block';
+  await apiPost('/api/activities', { date: todayStr(), theme: theme, style: style, caption_text: result, photo_urls: [] });
+  await loadPhotoHistory();
+  showToast('活动文案已生成并保存');
+}
+async function loadPhotoHistory() {
+  var data = await apiGet('/api/activities');
+  if (!data) return;
+  var el = document.getElementById('photoHistory');
+  if (data.length === 0) { el.innerHTML = '<div class="empty-state" style="padding:30px"><div class="empty-icon">📸</div><div>暂无记录</div></div>'; return; }
+  var html = '';
+  data.forEach(function(p){
+    html += '<div class="student-item" style="flex-direction:column;align-items:stretch">' +
+      '<div style="display:flex;justify-content:space-between"><span style="font-weight:600;color:#667eea">' + escHtml(p.theme||'活动') + '</span>' +
+      '<span style="font-size:12px;color:#bbb">' + escHtml(p.date||'') + '</span></div>' +
+      '<div style="margin-top:8px;font-size:14px;color:#333;white-space:pre-wrap;background:#f9f9f9;padding:10px;border-radius:8px">' + escHtml(p.caption_text||'') + '</div>' +
+      '</div>';
+  });
+  el.innerHTML = html;
+}
+
+// ==================== 用户管理 ====================
+async function loadUsers() {
+  var data = await apiGet('/api/users');
+  if (!data) return;
+  var el = document.getElementById('userList');
+  if (data.length === 0) { el.innerHTML = '<div class="empty-state" style="padding:30px">暂无账号</div>'; return; }
+  var html = '';
+  data.forEach(function(u){
+    var roleTag = u.role==='admin'?'管理员':u.role==='teacher'?'老师':'家长';
+    html += '<div class="student-item">' +
+      '<div class="student-info"><div class="student-name">' + escHtml(u.username) + '</div>' +
+      '<div class="student-detail">角色：' + roleTag + (u.student_name?' · 关联：'+escHtml(u.student_name):'') + '</div></div>' +
+      '<div class="student-actions"><button class="btn btn-sm btn-danger" onclick="deleteUser('+u.id+')">删除</button></div>' +
+      '</div>';
+  });
+  el.innerHTML = html;
+}
+function openUserModal() {
+  gEditingUserId = null;
+  document.getElementById('userModalTitle').textContent = '添加账号';
+  document.getElementById('uUsername').value = '';
+  document.getElementById('uPassword').value = '';
+  document.getElementById('uRole').value = 'teacher';
+  document.getElementById('uStudentId').value = '';
+  document.getElementById('userModal').classList.add('show');
+}
+function closeUserModal() { document.getElementById('userModal').classList.remove('show'); }
+async function saveUser() {
+  var username = document.getElementById('uUsername').value.trim();
+  var password = document.getElementById('uPassword').value;
+  if (!username || !password) { showToast('用户名和密码不能为空'); return; }
+  var data = {
+    username: username, password: password,
+    role: document.getElementById('uRole').value,
+    student_id: document.getElementById('uStudentId').value || null
+  };
+  var res = await apiPost('/api/users', data);
+  if (res && res.error) { showToast(res.error); return; }
+  closeUserModal();
+  await loadUsers();
+  showToast('账号已添加');
+}
+async function deleteUser(id) {
+  if (!confirm('确定删除该账号？')) return;
+  await apiDelete('/api/users/' + id);
+  await loadUsers();
+  showToast('已删除');
+}
+
+// ==================== 退出 ====================
+async function doLogout() {
+  await apiPost('/api/logout', {});
+  location.href = '/login';
+}
+
+// ==================== 启动 ====================
+init();
+</script>
+</body>
+</html>
